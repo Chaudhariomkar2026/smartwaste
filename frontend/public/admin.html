@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartWaste Admin — Control Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #040810;
+  --bg2: #080f1a;
+  --bg3: #0c1622;
+  --card: #09131e;
+  --border: #162840;
+  --accent: #00d4aa;
+  --accent2: #0090ff;
+  --accent3: #ff6b35;
+  --purple: #a855f7;
+  --text: #dceeff;
+  --text2: #6b9ab8;
+  --text3: #3a6a8a;
+  --success: #00e676;
+  --warning: #ffb347;
+  --danger: #ff4757;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Space Grotesk', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* ── LOGIN PAGE ── */
+#login-page {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(0,144,255,0.08) 0%, transparent 70%);
+}
+.login-box {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 24px; padding: 3rem; width: 100%; max-width: 420px;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+}
+.login-logo {
+  text-align: center; margin-bottom: 2rem;
+}
+.login-logo-icon {
+  width: 64px; height: 64px; border-radius: 16px;
+  background: linear-gradient(135deg, rgba(0,212,170,0.2), rgba(0,144,255,0.2));
+  border: 1px solid rgba(0,212,170,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; margin: 0 auto 1rem;
+}
+.login-title { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+.login-sub { font-size: 0.875rem; color: var(--text2); margin-top: 4px; }
+.form-group { margin-bottom: 1rem; }
+label { display: block; font-size: 0.78rem; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+input, select, textarea {
+  width: 100%; background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text); font-family: inherit; font-size: 0.9rem;
+  padding: 11px 14px; border-radius: 10px; outline: none; transition: border-color 0.2s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent2); }
+select option { background: var(--bg2); }
+textarea { resize: vertical; min-height: 80px; }
+
+/* ── DASHBOARD LAYOUT ── */
+#app { display: none; min-height: 100vh; }
+
+.sidebar {
+  width: 240px; background: var(--bg2); border-right: 1px solid var(--border);
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.sidebar-brand {
+  padding: 1.5rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.sidebar-brand-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+}
+.sidebar-brand-text { font-weight: 700; font-size: 1rem; }
+.sidebar-brand-sub { font-size: 0.7rem; color: var(--text2); }
+.sidebar-nav { padding: 1rem 0.75rem; flex: 1; }
+.nav-section-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); padding: 0 0.75rem; margin: 1rem 0 0.5rem; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px; margin-bottom: 2px;
+  font-size: 0.875rem; font-weight: 500; color: var(--text2);
+  cursor: pointer; transition: all 0.2s; border: none; background: none;
+  width: 100%; font-family: inherit; text-align: left;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: rgba(0,212,170,0.1); color: var(--accent); border: 1px solid rgba(0,212,170,0.2); }
+.nav-item .icon { font-size: 1.1rem; width: 20px; text-align: center; }
+.nav-badge { margin-left: auto; background: var(--accent); color: var(--bg); font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 100px; }
+.sidebar-footer { padding: 1rem; border-top: 1px solid var(--border); }
+.admin-profile { display: flex; align-items: center; gap: 8px; }
+.admin-avatar { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--accent2), var(--purple)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: white; }
+.admin-name { font-size: 0.85rem; font-weight: 600; }
+.admin-role { font-size: 0.7rem; color: var(--text3); }
+.logout-btn { background: none; border: none; color: var(--text3); font-size: 0.75rem; cursor: pointer; margin-top: 8px; padding: 4px 0; transition: color 0.2s; font-family: inherit; }
+.logout-btn:hover { color: var(--danger); }
+
+.main-content {
+  margin-left: 240px; min-height: 100vh;
+  background: var(--bg);
+}
+.topbar {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 90;
+}
+.topbar-title { font-size: 1.2rem; font-weight: 700; }
+.topbar-actions { display: flex; align-items: center; gap: 0.75rem; }
+
+/* ── PANELS ── */
+.panel { display: none; padding: 2rem; }
+.panel.active { display: block; }
+
+/* ── STATS GRID ── */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.5rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.stat-card-label { font-size: 0.75rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-card-value { font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+.stat-card-sub { font-size: 0.78rem; color: var(--text3); }
+.stat-green { border-top: 2px solid var(--accent); }
+.stat-blue { border-top: 2px solid var(--accent2); }
+.stat-orange { border-top: 2px solid var(--accent3); }
+.stat-purple { border-top: 2px solid var(--purple); }
+
+/* ── DATA TABLE ── */
+.data-table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.table-title { font-size: 1rem; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 10px 16px; text-align: left; font-size: 0.75rem; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; background: var(--bg2); border-bottom: 1px solid var(--border); }
+td { padding: 12px 16px; font-size: 0.875rem; border-bottom: 1px solid rgba(22,40,64,0.5); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* ── BADGES ── */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 100px; font-size: 0.72rem; font-weight: 600; text-transform: capitalize; }
+.badge-pending { background: rgba(255,214,10,0.15); color: #ffd60a; border: 1px solid rgba(255,214,10,0.3); }
+.badge-assigned { background: rgba(0,144,255,0.15); color: #0090ff; border: 1px solid rgba(0,144,255,0.3); }
+.badge-in_progress { background: rgba(255,107,53,0.15); color: #ff6b35; border: 1px solid rgba(255,107,53,0.3); }
+.badge-completed { background: rgba(0,230,118,0.15); color: #00e676; border: 1px solid rgba(0,230,118,0.3); }
+.badge-cancelled { background: rgba(255,71,87,0.15); color: #ff4757; border: 1px solid rgba(255,71,87,0.3); }
+.badge-active { background: rgba(0,212,170,0.15); color: var(--accent); border: 1px solid rgba(0,212,170,0.3); }
+.badge-dispatched { background: rgba(168,85,247,0.15); color: var(--purple); border: 1px solid rgba(168,85,247,0.3); }
+
+/* ── BUTTONS ── */
+.btn { border: none; font-family: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px; }
+.btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+.btn-green { background: var(--accent); color: var(--bg); }
+.btn-green:hover { background: #00b894; }
+.btn-blue { background: var(--accent2); color: white; }
+.btn-blue:hover { background: #0074d4; }
+.btn-orange { background: var(--accent3); color: white; }
+.btn-purple { background: var(--purple); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-full { width: 100%; justify-content: center; padding: 12px; font-size: 0.9rem; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── CLUSTER CARDS ── */
+.cluster-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.cluster-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden; transition: all 0.2s;
+}
+.cluster-card:hover { border-color: var(--accent); }
+.cluster-header {
+  padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+  border-bottom: 1px solid var(--border); background: var(--bg2);
+}
+.cluster-num {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1rem; color: var(--bg); flex-shrink: 0;
+}
+.cluster-meta { flex: 1; }
+.cluster-name { font-size: 0.95rem; font-weight: 600; }
+.cluster-info { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+.cluster-body { padding: 1.25rem 1.5rem; }
+.cluster-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.cluster-metric { text-align: center; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.cluster-metric-val { font-size: 1.1rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+.cluster-metric-label { font-size: 0.65rem; color: var(--text3); margin-top: 2px; }
+.cluster-requests { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.cluster-req-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+  font-size: 0.8rem;
+}
+.cluster-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+/* ── MAP ── */
+#admin-map { height: 500px; border-radius: 14px; border: 1px solid var(--border); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 2rem; width: 100%; max-width: 520px;
+  max-height: 88vh; overflow-y: auto;
+  transform: translateY(20px); transition: transform 0.2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.modal-title { font-size: 1.1rem; font-weight: 700; }
+.modal-close { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 1.2rem; }
+
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; font-size: 0.875rem; min-width: 260px; display: flex; align-items: center; gap: 10px; animation: slideIn 0.3s ease; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+.toast.success { border-color: var(--success); }
+.toast.error { border-color: var(--danger); }
+.toast.info { border-color: var(--accent2); }
+@keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ── FILTERS ── */
+.filter-bar { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+.filter-bar select { width: auto; padding: 8px 12px; font-size: 0.82rem; }
+.filter-bar input { width: auto; padding: 8px 12px; font-size: 0.82rem; }
+
+/* ── SPINNER ── */
+.spinner { width: 16px; height: 16px; border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── EMPTY ── */
+.empty { text-align: center; padding: 3rem; color: var(--text2); }
+.empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+/* ── LEAFLET ── */
+.leaflet-popup-content-wrapper { background: var(--bg2) !important; border: 1px solid var(--border) !important; color: var(--text) !important; border-radius: 12px !important; }
+.leaflet-popup-tip { background: var(--bg2) !important; }
+
+/* ── SETUP NOTICE ── */
+.setup-notice { background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem; font-size: 0.85rem; color: var(--text2); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ LOGIN ═══════════ -->
+<div id="login-page">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🛡️</div>
+      <div class="login-title">Admin Control</div>
+      <div class="login-sub">SmartWaste Management Platform</div>
+    </div>
+    <div class="setup-notice">
+      💡 First time? Go to <code>/api/admin/setup</code> via POST to create the admin account, then login here.
+    </div>
+    <div class="form-group">
+      <label>Admin Email</label>
+      <input type="email" id="admin-email" placeholder="admin@smartwaste.in" onkeydown="if(event.key==='Enter')adminLogin()">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="admin-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')adminLogin()">
+    </div>
+    <button class="btn btn-blue btn-full" onclick="adminLogin()" style="margin-top:0.5rem">
+      <span id="login-spinner" style="display:none" class="spinner"></span>
+      Login as Admin
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════ DASHBOARD APP ═══════════ -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">♻️</div>
+      <div>
+        <div class="sidebar-brand-text">SmartWaste</div>
+        <div class="sidebar-brand-sub">Admin Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <button class="nav-item active" onclick="switchPanel('dashboard', this)">
+        <span class="icon">📊</span> Dashboard
+      </button>
+
+      <div class="nav-section-label">Requests</div>
+      <button class="nav-item" onclick="switchPanel('requests', this)">
+        <span class="icon">🗑️</span> All Requests
+        <span class="nav-badge" id="pending-count">0</span>
+      </button>
+
+      <div class="nav-section-label">Collection</div>
+      <button class="nav-item" onclick="switchPanel('clusters', this)">
+        <span class="icon">📦</span> Clusters & Routes
+      </button>
+      <button class="nav-item" onclick="switchPanel('map', this)">
+        <span class="icon">🗺️</span> Live Map
+      </button>
+
+      <div class="nav-section-label">Management</div>
+      <button class="nav-item" onclick="switchPanel('users', this)">
+        <span class="icon">👥</span> Users
+      </button>
+      <button class="nav-item" onclick="switchPanel('ewaste', this)">
+        <span class="icon">♻️</span> E-Waste Centers
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-profile">
+        <div class="admin-avatar" id="admin-avatar">A</div>
+        <div>
+          <div class="admin-name" id="admin-name">Admin</div>
+          <div class="admin-role">System Administrator</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="adminLogout()">← Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">🔄 Refresh</button>
+        <a href="/" target="_blank" class="btn btn-ghost btn-sm">↗️ User App</a>
+      </div>
+    </div>
+
+    <!-- ── DASHBOARD ── -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card stat-green">
+          <div class="stat-card-label">Total Requests</div>
+          <div class="stat-card-value" id="stat-total">—</div>
+          <div class="stat-card-sub">All time</div>
+        </div>
+        <div class="stat-card stat-orange">
+          <div class="stat-card-label">Pending</div>
+          <div class="stat-card-value" id="stat-pending">—</div>
+          <div class="stat-card-sub">Awaiting assignment</div>
+        </div>
+        <div class="stat-card stat-blue">
+          <div class="stat-card-label">Completed</div>
+          <div class="stat-card-value" id="stat-completed">—</div>
+          <div class="stat-card-sub">Successfully picked up</div>
+        </div>
+        <div class="stat-card stat-purple">
+          <div class="stat-card-label">Active Clusters</div>
+          <div class="stat-card-value" id="stat-clusters">—</div>
+          <div class="stat-card-sub">Route groups</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:1.5rem">
+        <div class="data-table-wrap">
+          <div class="table-header">
+            <div class="table-title">Recent Requests</div>
+            <button class="btn btn-ghost btn-sm" onclick="switchPanel('requests', document.querySelector('.nav-item:nth-child(3))'))">View All →</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>User</th><th>Type</th><th>Location</th><th>Status</th><th>Time</th></tr>
+            </thead>
+            <tbody id="recent-requests-tbody">
+              <tr><td colspan="5" style="text-align:center;color:var(--text3);padding:2rem">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="data-table-wrap">
+          <div class="table-header">
+            <div class="table-title">Quick Actions</div>
+          </div>
+          <div style="padding:1.5rem;display:flex;flex-direction:column;gap:0.75rem">
+            <button class="btn btn-green btn-full" onclick="runClustering()">
+              <span id="cluster-spinner" style="display:none" class="spinner"></span>
+              🧠 Auto-Cluster Pending Requests
+            </button>
+            <button class="btn btn-blue btn-full" onclick="seedEwaste()">
+              🌱 Seed E-Waste Centers (Demo)
+            </button>
+            <button class="btn btn-ghost btn-full" onclick="switchPanel('map', null)">
+              🗺️ Open Live Map
+            </button>
+            <div style="background:var(--bg3);border-radius:10px;padding:1rem;border:1px solid var(--border)">
+              <div style="font-size:0.75rem;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em">Cluster Algorithm</div>
+              <div style="font-size:0.82rem;color:var(--text2);line-height:1.6">Groups nearby requests (within 1km) using spatial clustering, then optimizes collection routes using Nearest Neighbor TSP. Updates request statuses automatically.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REQUESTS ── -->
+    <div class="panel" id="panel-requests">
+      <div class="filter-bar">
+        <select id="filter-status" onchange="loadRequests()">
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="assigned">Assigned</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select id="filter-type" onchange="loadRequests()">
+          <option value="">All Types</option>
+          <option value="general">General</option>
+          <option value="ewaste">E-Waste</option>
+          <option value="recyclable">Recyclable</option>
+          <option value="hazardous">Hazardous</option>
+          <option value="bulk">Bulk</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="loadRequests()">🔄 Refresh</button>
+        <button class="btn btn-green btn-sm" onclick="runClustering()">🧠 Auto-Cluster</button>
+      </div>
+      <div class="data-table-wrap">
+        <div class="table-header">
+          <div class="table-title">All Requests <span id="req-count" style="color:var(--text3);font-size:0.8rem"></span></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>#</th><th>User</th><th>Type</th><th>Location</th><th>Photos</th><th>Priority</th><th>Status</th><th>Submitted</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="requests-tbody">
+              <tr><td colspan="9" style="text-align:center;color:var(--text3);padding:2rem">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CLUSTERS ── -->
+    <div class="panel" id="panel-clusters">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+        <div>
+          <div style="font-size:1.1rem;font-weight:600;margin-bottom:4px">Collection Clusters & Routes</div>
+          <div style="font-size:0.82rem;color:var(--text2)">Groups of nearby requests optimized for efficient collection</div>
+        </div>
+        <div style="display:flex;gap:0.75rem">
+          <button class="btn btn-green" onclick="runClustering()">
+            <span id="cluster-spinner2" style="display:none" class="spinner"></span>
+            🧠 Re-Cluster Pending
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="loadClusters()">🔄 Refresh</button>
+        </div>
+      </div>
+      <div class="cluster-grid" id="clusters-container">
+        <div class="empty"><div class="spinner"></div><p style="margin-top:1rem">Loading clusters...</p></div>
+      </div>
+    </div>
+
+    <!-- ── MAP ── -->
+    <div class="panel" id="panel-map">
+      <div style="margin-bottom:1rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="loadMapData()">🔄 Refresh Map</button>
+        <button class="btn btn-green btn-sm" onclick="runClustering()">🧠 Cluster & Show Routes</button>
+        <div style="display:flex;gap:6px;align-items:center;margin-left:auto;font-size:0.8rem;color:var(--text2)">
+          <span style="display:inline-block;width:10px;height:10px;background:#ffd60a;border-radius:50%"></span> Pending
+          <span style="display:inline-block;width:10px;height:10px;background:#0090ff;border-radius:50%;margin-left:8px"></span> Assigned
+          <span style="display:inline-block;width:10px;height:10px;background:#ff6b35;border-radius:50%;margin-left:8px"></span> In Progress
+          <span style="display:inline-block;width:10px;height:10px;background:#00e676;border-radius:50%;margin-left:8px"></span> Completed
+        </div>
+      </div>
+      <div id="admin-map"></div>
+    </div>
+
+    <!-- ── USERS ── -->
+    <div class="panel" id="panel-users">
+      <div class="data-table-wrap">
+        <div class="table-header">
+          <div class="table-title">Registered Users</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadUsers()">🔄 Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Society</th><th>Joined</th></tr>
+          </thead>
+          <tbody id="users-tbody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text3);padding:2rem">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── EWASTE ── -->
+    <div class="panel" id="panel-ewaste">
+      <div style="margin-bottom:1rem;display:flex;gap:0.75rem">
+        <button class="btn btn-green btn-sm" onclick="seedEwaste()">🌱 Seed Demo Centers</button>
+        <button class="btn btn-blue btn-sm" onclick="openModal('add-center-modal')">+ Add Center</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadEwasteCenters()">🔄 Refresh</button>
+      </div>
+      <div class="data-table-wrap">
+        <div class="table-header">
+          <div class="table-title">E-Waste Centers</div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Address</th><th>Phone</th><th>Accepted Types</th><th>Rating</th><th>Timings</th></tr>
+          </thead>
+          <tbody id="ewaste-tbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--text3);padding:2rem">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- end main-content -->
+</div><!-- end app -->
+
+<!-- ── UPDATE REQUEST MODAL ── -->
+<div class="modal-overlay" id="update-req-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Update Request</div>
+      <button class="modal-close" onclick="closeModal('update-req-modal')">✕</button>
+    </div>
+    <input type="hidden" id="update-req-id">
+    <div class="form-group">
+      <label>Status</label>
+      <select id="update-status">
+        <option value="pending">Pending</option>
+        <option value="assigned">Assigned</option>
+        <option value="in_progress">In Progress</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Priority</label>
+      <select id="update-priority">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="urgent">Urgent</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Assigned Driver / Team</label>
+      <input type="text" id="update-assigned" placeholder="e.g. Driver Ramesh - Truck TN02">
+    </div>
+    <div class="form-group">
+      <label>Scheduled Date</label>
+      <input type="date" id="update-scheduled">
+    </div>
+    <div class="form-group">
+      <label>Admin Notes (visible to user)</label>
+      <textarea id="update-notes" placeholder="e.g. Your pickup is scheduled for tomorrow morning 9-11am"></textarea>
+    </div>
+    <button class="btn btn-blue btn-full" onclick="submitRequestUpdate()">
+      <span id="update-spinner" style="display:none" class="spinner"></span>
+      Save Changes
+    </button>
+  </div>
+</div>
+
+<!-- ── UPDATE CLUSTER MODAL ── -->
+<div class="modal-overlay" id="update-cluster-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Update Cluster</div>
+      <button class="modal-close" onclick="closeModal('update-cluster-modal')">✕</button>
+    </div>
+    <input type="hidden" id="update-cluster-id">
+    <div class="form-group">
+      <label>Status</label>
+      <select id="cluster-status">
+        <option value="active">Active</option>
+        <option value="dispatched">Dispatched</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Assigned Truck</label>
+      <input type="text" id="cluster-truck" placeholder="e.g. MH12-AB-1234">
+    </div>
+    <div class="form-group">
+      <label>Driver Name</label>
+      <input type="text" id="cluster-driver" placeholder="e.g. Rajesh Kumar">
+    </div>
+    <div class="form-group">
+      <label>Scheduled Date</label>
+      <input type="date" id="cluster-scheduled">
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="cluster-notes" placeholder="Internal notes about this cluster..."></textarea>
+    </div>
+    <button class="btn btn-blue btn-full" onclick="submitClusterUpdate()">
+      <span id="cluster-update-spinner" style="display:none" class="spinner"></span>
+      Update Cluster
+    </button>
+  </div>
+</div>
+
+<!-- ── ADD EWASTE CENTER MODAL ── -->
+<div class="modal-overlay" id="add-center-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add E-Waste Center</div>
+      <button class="modal-close" onclick="closeModal('add-center-modal')">✕</button>
+    </div>
+    <div class="form-group"><label>Center Name *</label><input type="text" id="center-name" placeholder="GreenTech Recyclers"></div>
+    <div class="form-group"><label>Address *</label><input type="text" id="center-address" placeholder="Full address"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="form-group"><label>Latitude *</label><input type="number" id="center-lat" placeholder="18.5204" step="0.0001"></div>
+      <div class="form-group"><label>Longitude *</label><input type="number" id="center-lng" placeholder="73.8567" step="0.0001"></div>
+    </div>
+    <div class="form-group"><label>Phone</label><input type="text" id="center-phone" placeholder="020-12345678"></div>
+    <div class="form-group">
+      <label>Accepted Types (comma separated)</label>
+      <input type="text" id="center-types" placeholder="mobiles, laptops, batteries">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="form-group"><label>Opens at</label><input type="time" id="center-open" value="09:00"></div>
+      <div class="form-group"><label>Closes at</label><input type="time" id="center-close" value="18:00"></div>
+    </div>
+    <div class="form-group"><label>Working Days</label><input type="text" id="center-days" value="Mon-Sat"></div>
+    <button class="btn btn-green btn-full" onclick="addEwasteCenter()">Add Center</button>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════
+const API = window.location.origin + '/api';
+let adminToken = null;
+let adminUser = null;
+let adminMap = null;
+let mapMarkers = [];
+let routePolylines = [];
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const token = sessionStorage.getItem('admin_token');
+  const user = sessionStorage.getItem('admin_user');
+  if (token && user) {
+    adminToken = token;
+    adminUser = JSON.parse(user);
+    showApp();
+  }
+});
+
+// ══════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════
+async function adminLogin() {
+  const email = document.getElementById('admin-email').value.trim();
+  const password = document.getElementById('admin-password').value;
+  if (!email || !password) return showToast('Enter email and password', 'error');
+
+  setLoading('login-spinner', true);
+  try {
+    const res = await fetch(`${API}/admin/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    adminToken = data.token;
+    adminUser = data.user;
+    sessionStorage.setItem('admin_token', adminToken);
+    sessionStorage.setItem('admin_user', JSON.stringify(adminUser));
+    showApp();
+    showToast('Welcome, Admin! 🛡️', 'success');
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally { setLoading('login-spinner', false); }
+}
+
+function adminLogout() {
+  adminToken = null; adminUser = null;
+  sessionStorage.removeItem('admin_token'); sessionStorage.removeItem('admin_user');
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('admin-avatar').textContent = adminUser.name[0].toUpperCase();
+  document.getElementById('admin-name').textContent = adminUser.name;
+  loadDashboard();
+}
+
+const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` });
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function switchPanel(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard: 'Dashboard', requests: 'All Requests', clusters: 'Clusters & Routes', map: 'Live Map', users: 'Users', ewaste: 'E-Waste Centers' };
+  document.getElementById('topbar-title').textContent = titles[name] || name;
+  if (name === 'requests') loadRequests();
+  if (name === 'clusters') loadClusters();
+  if (name === 'map') { initAdminMap(); loadMapData(); }
+  if (name === 'users') loadUsers();
+  if (name === 'ewaste') loadEwasteCenters();
+}
+
+// ══════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const res = await fetch(`${API}/admin/dashboard`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    const s = data.stats;
+    document.getElementById('stat-total').textContent = s.totalRequests;
+    document.getElementById('stat-pending').textContent = s.pendingRequests;
+    document.getElementById('stat-completed').textContent = s.completedRequests;
+    document.getElementById('stat-clusters').textContent = s.activeClusters;
+    document.getElementById('pending-count').textContent = s.pendingRequests;
+
+    const typeIcons = { general:'🗑️', ewaste:'💻', recyclable:'♻️', hazardous:'⚠️', bulk:'📦' };
+    document.getElementById('recent-requests-tbody').innerHTML = data.recentRequests.map(r => `
+      <tr>
+        <td><div style="font-size:0.85rem">${r.user?.name || 'Unknown'}</div><div style="font-size:0.72rem;color:var(--text3)">${r.user?.email || ''}</div></td>
+        <td>${typeIcons[r.type] || '🗑️'} ${r.type}</td>
+        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;color:var(--text2)">${r.location?.address || '—'}</td>
+        <td><span class="badge badge-${r.status}">${r.status.replace('_',' ')}</span></td>
+        <td style="font-size:0.75rem;color:var(--text3);font-family:JetBrains Mono,monospace">${timeAgo(r.createdAt)}</td>
+      </tr>
+    `).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ══════════════════════════════════════════
+// REQUESTS
+// ══════════════════════════════════════════
+async function loadRequests() {
+  const status = document.getElementById('filter-status')?.value || '';
+  const type = document.getElementById('filter-type')?.value || '';
+  const url = `${API}/admin/requests?status=${status}&type=${type}&limit=50`;
+  document.getElementById('requests-tbody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:2rem"><span class="spinner"></span></td></tr>';
+  try {
+    const res = await fetch(url, { headers: authHeaders() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    document.getElementById('req-count').textContent = `(${data.total})`;
+    const typeIcons = { general:'🗑️', ewaste:'💻', recyclable:'♻️', hazardous:'⚠️', bulk:'📦' };
+    const priorityColors = { low:'var(--text3)', medium:'var(--accent)', high:'var(--warning)', urgent:'var(--danger)' };
+    document.getElementById('requests-tbody').innerHTML = data.requests.map((r, i) => `
+      <tr>
+        <td style="font-family:JetBrains Mono,monospace;font-size:0.72rem;color:var(--text3)">#${r._id.slice(-6).toUpperCase()}</td>
+        <td>
+          <div style="font-size:0.85rem;font-weight:500">${r.user?.name || '—'}</div>
+          <div style="font-size:0.72rem;color:var(--text3)">${r.user?.phone || r.user?.email || ''}</div>
+        </td>
+        <td>${typeIcons[r.type] || '🗑️'} <span style="font-size:0.82rem">${r.type}</span></td>
+        <td style="max-width:180px;font-size:0.78rem;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.location?.address}">${r.location?.address || '—'}</td>
+        <td>${r.photos && r.photos.length ? `<span style="color:var(--accent2);font-size:0.8rem">📷 ${r.photos.length}</span>` : '<span style="color:var(--text3);font-size:0.78rem">—</span>'}</td>
+        <td><span style="color:${priorityColors[r.priority] || 'var(--text2)'};font-size:0.8rem;font-weight:600">${r.priority || 'medium'}</span></td>
+        <td><span class="badge badge-${r.status}">${r.status.replace('_',' ')}</span></td>
+        <td style="font-size:0.75rem;color:var(--text3);font-family:JetBrains Mono,monospace">${timeAgo(r.createdAt)}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="openUpdateRequest('${r._id}', '${r.status}', '${r.priority || 'medium'}', '${r.assignedTo || ''}', '${r.adminNotes || ''}')">Edit</button></td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    showToast(e.message, 'error');
+    document.getElementById('requests-tbody').innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--danger);padding:2rem">${e.message}</td></tr>`;
+  }
+}
+
+function openUpdateRequest(id, status, priority, assigned, notes) {
+  document.getElementById('update-req-id').value = id;
+  document.getElementById('update-status').value = status;
+  document.getElementById('update-priority').value = priority;
+  document.getElementById('update-assigned').value = assigned;
+  document.getElementById('update-notes').value = notes;
+  openModal('update-req-modal');
+}
+
+async function submitRequestUpdate() {
+  const id = document.getElementById('update-req-id').value;
+  const body = {
+    status: document.getElementById('update-status').value,
+    priority: document.getElementById('update-priority').value,
+    assignedTo: document.getElementById('update-assigned').value,
+    scheduledDate: document.getElementById('update-scheduled').value,
+    adminNotes: document.getElementById('update-notes').value,
+  };
+  setLoading('update-spinner', true);
+  try {
+    const res = await fetch(`${API}/admin/requests/${id}`, {
+      method: 'PUT', headers: authHeaders(), body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('Request updated! ✅', 'success');
+    closeModal('update-req-modal');
+    loadRequests();
+    loadDashboard();
+  } catch (e) { showToast(e.message, 'error'); }
+  finally { setLoading('update-spinner', false); }
+}
+
+// ══════════════════════════════════════════
+// CLUSTERING
+// ══════════════════════════════════════════
+async function runClustering() {
+  setLoading('cluster-spinner', true);
+  setLoading('cluster-spinner2', true);
+  try {
+    const res = await fetch(`${API}/admin/cluster`, { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(data.message, 'success');
+    loadDashboard();
+    if (document.getElementById('panel-clusters').classList.contains('active')) loadClusters();
+    if (document.getElementById('panel-map').classList.contains('active')) loadMapData();
+  } catch (e) { showToast(e.message, 'error'); }
+  finally { setLoading('cluster-spinner', false); setLoading('cluster-spinner2', false); }
+}
+
+async function loadClusters() {
+  document.getElementById('clusters-container').innerHTML = '<div class="empty"><div class="spinner"></div><p style="margin-top:1rem">Loading clusters...</p></div>';
+  try {
+    const res = await fetch(`${API}/admin/clusters`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    if (!data.clusters.length) {
+      document.getElementById('clusters-container').innerHTML = '<div class="empty"><div class="empty-icon">📦</div><h3>No clusters yet</h3><p>Click "Auto-Cluster Pending Requests" to create optimized collection groups</p></div>';
+      return;
+    }
+    const typeIcons = { general:'🗑️', ewaste:'💻', recyclable:'♻️', hazardous:'⚠️', bulk:'📦' };
+    document.getElementById('clusters-container').innerHTML = data.clusters.map((c, i) => `
+      <div class="cluster-card">
+        <div class="cluster-header">
+          <div class="cluster-num">${i+1}</div>
+          <div class="cluster-meta">
+            <div class="cluster-name">${c.name}</div>
+            <div class="cluster-info">${c.requests.length} requests · ${c.area || 'Urban Zone'}</div>
+          </div>
+          <span class="badge badge-${c.status}">${c.status}</span>
+        </div>
+        <div class="cluster-body">
+          <div class="cluster-metrics">
+            <div class="cluster-metric">
+              <div class="cluster-metric-val">${c.requests.length}</div>
+              <div class="cluster-metric-label">Pickups</div>
+            </div>
+            <div class="cluster-metric">
+              <div class="cluster-metric-val">${c.optimizedRoute?.totalDistance ? c.optimizedRoute.totalDistance.toFixed(1) : '—'} km</div>
+              <div class="cluster-metric-label">Route Dist.</div>
+            </div>
+            <div class="cluster-metric">
+              <div class="cluster-metric-val">${c.optimizedRoute?.estimatedTime || '—'} min</div>
+              <div class="cluster-metric-label">Est. Time</div>
+            </div>
+            <div class="cluster-metric">
+              <div class="cluster-metric-val">₹${c.optimizedRoute?.estimatedCost || '—'}</div>
+              <div class="cluster-metric-label">Est. Cost</div>
+            </div>
+          </div>
+          ${c.assignedTruck ? `<div style="font-size:0.82rem;color:var(--text2);margin-bottom:8px">🚛 ${c.assignedTruck} · 👷 ${c.driver || 'TBD'}</div>` : ''}
+          ${c.scheduledDate ? `<div style="font-size:0.82rem;color:var(--accent);margin-bottom:8px">📅 ${new Date(c.scheduledDate).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div>` : ''}
+          <div style="font-size:0.8rem;color:var(--text3);margin-bottom:8px">Pickup stops (optimized order):</div>
+          <div class="cluster-requests">
+            ${c.requests.map((r, ri) => `
+              <div class="cluster-req-item">
+                <span style="background:var(--accent);color:var(--bg);width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;flex-shrink:0">${ri+1}</span>
+                <span>${typeIcons[r.type] || '🗑️'}</span>
+                <span style="color:var(--text2);flex:1">${r.user?.name || 'User'} — ${(r.location?.address || '').substring(0, 45)}${(r.location?.address || '').length > 45 ? '...' : ''}</span>
+                <span class="badge badge-${r.status}" style="font-size:0.65rem">${r.status.replace('_',' ')}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="cluster-actions">
+            <button class="btn btn-blue btn-sm" onclick="openClusterUpdate('${c._id}', '${c.status}', '${c.assignedTruck || ''}', '${c.driver || ''}')">✏️ Update</button>
+            ${c.status === 'active' ? `<button class="btn btn-orange btn-sm" onclick="quickUpdateCluster('${c._id}', 'dispatched')">🚛 Mark Dispatched</button>` : ''}
+            ${c.status === 'dispatched' ? `<button class="btn btn-green btn-sm" onclick="quickUpdateCluster('${c._id}', 'completed')">✅ Mark Complete</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function openClusterUpdate(id, status, truck, driver) {
+  document.getElementById('update-cluster-id').value = id;
+  document.getElementById('cluster-status').value = status;
+  document.getElementById('cluster-truck').value = truck;
+  document.getElementById('cluster-driver').value = driver;
+  openModal('update-cluster-modal');
+}
+
+async function quickUpdateCluster(id, status) {
+  try {
+    const res = await fetch(`${API}/admin/clusters/${id}`, {
+      method: 'PUT', headers: authHeaders(), body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(`Cluster marked as ${status}! ✅`, 'success');
+    loadClusters(); loadDashboard();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function submitClusterUpdate() {
+  const id = document.getElementById('update-cluster-id').value;
+  const body = {
+    status: document.getElementById('cluster-status').value,
+    assignedTruck: document.getElementById('cluster-truck').value,
+    driver: document.getElementById('cluster-driver').value,
+    scheduledDate: document.getElementById('cluster-scheduled').value,
+    notes: document.getElementById('cluster-notes').value,
+  };
+  setLoading('cluster-update-spinner', true);
+  try {
+    const res = await fetch(`${API}/admin/clusters/${id}`, {
+      method: 'PUT', headers: authHeaders(), body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('Cluster updated! ✅', 'success');
+    closeModal('update-cluster-modal');
+    loadClusters(); loadDashboard();
+  } catch (e) { showToast(e.message, 'error'); }
+  finally { setLoading('cluster-update-spinner', false); }
+}
+
+// ══════════════════════════════════════════
+// MAP
+// ══════════════════════════════════════════
+function initAdminMap() {
+  if (adminMap) { adminMap.invalidateSize(); return; }
+  adminMap = L.map('admin-map').setView([18.62, 73.85], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', maxZoom: 18
+  }).addTo(adminMap);
+}
+
+async function loadMapData() {
+  if (!adminMap) return;
+  mapMarkers.forEach(m => m.remove()); mapMarkers = [];
+  routePolylines.forEach(p => p.remove()); routePolylines = [];
+
+  try {
+    const [reqRes, clusterRes] = await Promise.all([
+      fetch(`${API}/admin/requests?limit=100`, { headers: authHeaders() }),
+      fetch(`${API}/admin/clusters`, { headers: authHeaders() })
+    ]);
+    const reqData = await reqRes.json();
+    const clusterData = await clusterRes.json();
+
+    const statusColors = { pending:'#ffd60a', assigned:'#0090ff', in_progress:'#ff6b35', completed:'#00e676', cancelled:'#ff4757' };
+
+    if (reqData.success) {
+      reqData.requests.forEach(r => {
+        if (!r.location?.coordinates) return;
+        const [lng, lat] = r.location.coordinates;
+        const color = statusColors[r.status] || '#aaa';
+        const marker = L.marker([lat, lng], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div style="width:14px;height:14px;background:${color};border:2px solid rgba(255,255,255,0.8);border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.4)"></div>`,
+            iconSize: [14,14], iconAnchor: [7,7]
+          })
+        }).addTo(adminMap)
+          .bindPopup(`<b>${r.user?.name}</b><br>${r.type} waste<br>${r.location.address}<br><span style="color:${color}">${r.status}</span>`);
+        mapMarkers.push(marker);
+      });
+    }
+
+    const clusterColors = ['#00d4aa','#a855f7','#ff6b35','#0090ff','#ffd60a','#ff4757'];
+    if (clusterData.success) {
+      clusterData.clusters.filter(c => c.status !== 'completed').forEach((c, ci) => {
+        if (!c.optimizedRoute?.waypoints?.length) return;
+        const color = clusterColors[ci % clusterColors.length];
+        const coords = c.optimizedRoute.waypoints.map(w => [w.coordinates[1], w.coordinates[0]]);
+        const poly = L.polyline(coords, { color, weight: 3, opacity: 0.7, dashArray: '6 4' }).addTo(adminMap);
+        routePolylines.push(poly);
+      });
+    }
+
+    if (reqData.requests?.length) {
+      const bounds = reqData.requests
+        .filter(r => r.location?.coordinates)
+        .map(r => [r.location.coordinates[1], r.location.coordinates[0]]);
+      if (bounds.length) adminMap.fitBounds(bounds, { padding: [40, 40] });
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ══════════════════════════════════════════
+// USERS
+// ══════════════════════════════════════════
+async function loadUsers() {
+  try {
+    const res = await fetch(`${API}/admin/users`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    document.getElementById('users-tbody').innerHTML = data.users.map(u => `
+      <tr>
+        <td><div style="font-weight:500">${u.name}</div></td>
+        <td style="color:var(--text2);font-size:0.82rem">${u.email}</td>
+        <td style="color:var(--text2);font-size:0.82rem">${u.phone || '—'}</td>
+        <td style="font-size:0.82rem">${u.society || '—'}</td>
+        <td style="font-size:0.75rem;color:var(--text3);font-family:JetBrains Mono,monospace">${timeAgo(u.createdAt)}</td>
+      </tr>
+    `).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ══════════════════════════════════════════
+// E-WASTE
+// ══════════════════════════════════════════
+async function loadEwasteCenters() {
+  try {
+    const res = await fetch(`${API}/ewaste/all`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    document.getElementById('ewaste-tbody').innerHTML = data.centers.map(c => `
+      <tr>
+        <td><div style="font-weight:500">${c.name}</div>${c.isVerified ? '<span style="font-size:0.7rem;color:var(--accent)">✅ Verified</span>' : ''}</td>
+        <td style="font-size:0.82rem;color:var(--text2)">${c.address}</td>
+        <td style="font-size:0.82rem">${c.phone || '—'}</td>
+        <td><div style="display:flex;flex-wrap:wrap;gap:3px">${(c.acceptedTypes || []).map(t => `<span style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:0.68rem;padding:1px 6px;border-radius:4px">${t}</span>`).join('')}</div></td>
+        <td><span style="color:#ffd60a">⭐ ${c.rating || 4}</span></td>
+        <td style="font-size:0.8rem;color:var(--text2)">${c.timings?.days || 'Mon-Sat'} ${c.timings?.open || '9'}–${c.timings?.close || '18'}</td>
+      </tr>
+    `).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function seedEwaste() {
+  try {
+    const res = await fetch(`${API}/admin/seed-ewaste`, { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(data.message, 'success');
+    loadEwasteCenters();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function addEwasteCenter() {
+  const name = document.getElementById('center-name').value.trim();
+  const address = document.getElementById('center-address').value.trim();
+  const lat = document.getElementById('center-lat').value;
+  const lng = document.getElementById('center-lng').value;
+  if (!name || !address || !lat || !lng) return showToast('Name, address, and coordinates are required', 'error');
+
+  const types = document.getElementById('center-types').value.split(',').map(t => t.trim()).filter(Boolean);
+  const body = {
+    name, address,
+    location: { type: 'Point', coordinates: [parseFloat(lng), parseFloat(lat)] },
+    phone: document.getElementById('center-phone').value,
+    acceptedTypes: types,
+    timings: {
+      open: document.getElementById('center-open').value,
+      close: document.getElementById('center-close').value,
+      days: document.getElementById('center-days').value
+    }
+  };
+  try {
+    const res = await fetch(`${API}/admin/ewaste`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('E-Waste center added! ✅', 'success');
+    closeModal('add-center-modal');
+    loadEwasteCenters();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+function showToast(msg, type = 'info') {
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'all 0.3s'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+function setLoading(id, loading) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = loading ? 'inline-block' : 'none';
+}
+
+function timeAgo(date) {
+  const diff = Date.now() - new Date(date).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs/24)}d ago`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartWaste — Smart Waste & E-Waste Disposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #050a0e;
+  --bg2: #0a1520;
+  --bg3: #0f1f2e;
+  --card: #0d1c2a;
+  --border: #1a3a52;
+  --accent: #00d4aa;
+  --accent2: #0090ff;
+  --accent3: #ff6b35;
+  --text: #e0f0ff;
+  --text2: #7aa8c8;
+  --text3: #4a7a9b;
+  --success: #00e676;
+  --warning: #ffb347;
+  --danger: #ff4757;
+  --pending: #ffd60a;
+  --assigned: #0090ff;
+  --inprogress: #ff6b35;
+  --completed: #00e676;
+  --cancelled: #ff4757;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,212,170,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,144,255,0.04) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: rgba(5,10,14,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 1.2rem; font-weight: 700; color: var(--accent);
+  text-decoration: none;
+}
+.nav-brand svg { width: 28px; height: 28px; }
+.nav-links { display: flex; align-items: center; gap: 0.5rem; }
+.nav-btn {
+  background: none; border: none; color: var(--text2);
+  font-family: inherit; font-size: 0.875rem; padding: 8px 16px;
+  border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  font-weight: 500;
+}
+.nav-btn:hover { background: var(--bg3); color: var(--text); }
+.nav-btn.active { color: var(--accent); }
+.nav-btn-primary {
+  background: var(--accent); color: var(--bg);
+  border: none; font-family: inherit; font-size: 0.875rem;
+  padding: 8px 20px; border-radius: 8px; cursor: pointer;
+  font-weight: 600; transition: all 0.2s;
+}
+.nav-btn-primary:hover { background: #00b894; transform: translateY(-1px); }
+.user-badge {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.85rem; color: var(--text2);
+}
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.75rem; color: var(--bg);
+}
+
+/* ── PAGES ── */
+.page { display: none; min-height: 100vh; padding-top: 64px; position: relative; z-index: 1; }
+.page.active { display: block; }
+
+/* ── HERO ── */
+.hero {
+  min-height: calc(100vh - 64px);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; padding: 4rem 2rem;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.3);
+  color: var(--accent); padding: 6px 14px; border-radius: 100px;
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.05em;
+  margin-bottom: 2rem; text-transform: uppercase;
+}
+.hero h1 {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 700; line-height: 1.1;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, var(--text) 0%, var(--accent) 50%, var(--accent2) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero p {
+  font-size: 1.1rem; color: var(--text2); max-width: 600px;
+  line-height: 1.7; margin-bottom: 2.5rem;
+}
+.hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+.btn-primary {
+  background: var(--accent); color: var(--bg); border: none;
+  font-family: inherit; font-size: 1rem; font-weight: 700;
+  padding: 14px 32px; border-radius: 12px; cursor: pointer;
+  transition: all 0.3s; letter-spacing: 0.02em;
+}
+.btn-primary:hover { background: #00b894; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,212,170,0.3); }
+.btn-outline {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border); font-family: inherit;
+  font-size: 1rem; font-weight: 600; padding: 14px 32px;
+  border-radius: 12px; cursor: pointer; transition: all 0.3s;
+}
+.btn-outline:hover { border-color: var(--accent2); color: var(--accent2); }
+.hero-stats {
+  display: flex; gap: 3rem; margin-top: 4rem;
+  flex-wrap: wrap; justify-content: center;
+}
+.stat { text-align: center; }
+.stat-num { font-size: 2rem; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+.stat-label { font-size: 0.8rem; color: var(--text3); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.features-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem; padding: 4rem 2rem; max-width: 1200px; margin: 0 auto;
+}
+.feature-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 2rem;
+  transition: all 0.3s;
+}
+.feature-card:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.3); }
+.feature-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; margin-bottom: 1rem;
+}
+.feature-card h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+.feature-card p { font-size: 0.875rem; color: var(--text2); line-height: 1.6; }
+
+/* ── CONTAINER ── */
+.container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+.page-header { padding: 2rem 2rem 0; }
+.page-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+.page-subtitle { color: var(--text2); font-size: 0.9rem; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.card-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text); }
+
+/* ── FORMS ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-grid.single { grid-template-columns: 1fr; }
+@media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+label { font-size: 0.8rem; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+input, select, textarea {
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text); font-family: inherit; font-size: 0.9rem;
+  padding: 10px 14px; border-radius: 10px; outline: none;
+  transition: border-color 0.2s; width: 100%;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 80px; }
+select option { background: var(--bg2); }
+
+/* ── BUTTONS ── */
+.btn {
+  border: none; font-family: inherit; font-weight: 600;
+  padding: 10px 20px; border-radius: 10px; cursor: pointer;
+  transition: all 0.2s; font-size: 0.875rem;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+.btn-green { background: var(--accent); color: var(--bg); }
+.btn-green:hover { background: #00b894; }
+.btn-blue { background: var(--accent2); color: white; }
+.btn-blue:hover { background: #0074d4; }
+.btn-orange { background: var(--accent3); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-full { width: 100%; justify-content: center; padding: 14px; font-size: 1rem; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── STATUS BADGES ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 100px;
+  font-size: 0.75rem; font-weight: 600; text-transform: capitalize;
+}
+.badge-pending { background: rgba(255,214,10,0.15); color: var(--pending); border: 1px solid rgba(255,214,10,0.3); }
+.badge-assigned { background: rgba(0,144,255,0.15); color: var(--assigned); border: 1px solid rgba(0,144,255,0.3); }
+.badge-in_progress { background: rgba(255,107,53,0.15); color: var(--inprogress); border: 1px solid rgba(255,107,53,0.3); }
+.badge-completed { background: rgba(0,230,118,0.15); color: var(--completed); border: 1px solid rgba(0,230,118,0.3); }
+.badge-cancelled { background: rgba(255,71,87,0.15); color: var(--danger); border: 1px solid rgba(255,71,87,0.3); }
+
+/* ── REQUEST CARDS ── */
+.request-list { display: flex; flex-direction: column; gap: 1rem; }
+.request-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.25rem;
+  transition: all 0.2s; cursor: pointer;
+  display: grid; grid-template-columns: auto 1fr auto;
+  gap: 1rem; align-items: start;
+}
+.request-card:hover { border-color: var(--accent); }
+.request-type-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem; background: var(--bg3);
+  border: 1px solid var(--border); flex-shrink: 0;
+}
+.request-info h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
+.request-info p { font-size: 0.8rem; color: var(--text2); line-height: 1.5; }
+.request-meta { text-align: right; }
+.request-date { font-size: 0.75rem; color: var(--text3); margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+
+/* ── MAP ── */
+#map, #ewaste-map { height: 400px; border-radius: 14px; border: 1px solid var(--border); }
+.map-controls { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+
+/* ── LOCATION BOX ── */
+.location-box {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.875rem; color: var(--text2);
+}
+.location-box.detected { border-color: var(--accent); color: var(--text); }
+
+/* ── PHOTO UPLOAD ── */
+.photo-upload-area {
+  border: 2px dashed var(--border); border-radius: 12px;
+  padding: 2rem; text-align: center; cursor: pointer;
+  transition: all 0.2s; position: relative;
+}
+.photo-upload-area:hover { border-color: var(--accent); background: rgba(0,212,170,0.04); }
+.photo-upload-area input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; }
+.photo-preview {
+  width: 70px; height: 70px; border-radius: 8px;
+  object-fit: cover; border: 2px solid var(--border);
+  position: relative;
+}
+.photo-preview-wrap { position: relative; }
+.photo-remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 18px; height: 18px; background: var(--danger);
+  border-radius: 50%; border: none; cursor: pointer;
+  font-size: 10px; color: white; display: flex; align-items: center; justify-content: center;
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 2rem; width: 100%; max-width: 480px;
+  max-height: 90vh; overflow-y: auto;
+  transform: translateY(20px); transition: transform 0.2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.modal-title { font-size: 1.2rem; font-weight: 700; }
+.modal-close { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 1.2rem; padding: 4px; }
+
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 18px;
+  font-size: 0.875rem; min-width: 260px;
+  display: flex; align-items: center; gap: 10px;
+  animation: slideIn 0.3s ease;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.success { border-color: var(--success); }
+.toast.error { border-color: var(--danger); }
+.toast.info { border-color: var(--accent2); }
+@keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ── EWASTE CENTER CARDS ── */
+.center-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.25rem; transition: all 0.2s;
+}
+.center-card:hover { border-color: var(--accent2); }
+.center-name { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+.center-addr { font-size: 0.8rem; color: var(--text2); margin-bottom: 8px; }
+.center-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.tag {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text2); font-size: 0.7rem; padding: 2px 8px;
+  border-radius: 6px;
+}
+.center-meta { display: flex; gap: 12px; font-size: 0.8rem; color: var(--text2); align-items: center; }
+.rating { color: #ffd60a; }
+.distance { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 4px; background: var(--bg2); border-radius: 12px; padding: 4px; border: 1px solid var(--border); margin-bottom: 1.5rem; width: fit-content; }
+.tab { background: none; border: none; font-family: inherit; font-size: 0.875rem; font-weight: 500; padding: 8px 18px; border-radius: 8px; cursor: pointer; color: var(--text2); transition: all 0.2s; }
+.tab.active { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+
+/* ── PROGRESS TRACKER ── */
+.progress-track {
+  display: flex; align-items: center; gap: 0; margin: 1rem 0;
+}
+.progress-step {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  flex: 1; position: relative;
+}
+.progress-step:not(:last-child)::after {
+  content: ''; position: absolute; top: 14px; left: 50%; right: -50%;
+  height: 2px; background: var(--border);
+}
+.progress-step.done::after { background: var(--accent); }
+.step-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--bg3); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700; z-index: 1;
+  transition: all 0.3s;
+}
+.progress-step.done .step-dot { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.progress-step.current .step-dot { background: var(--bg); border-color: var(--accent2); color: var(--accent2); box-shadow: 0 0 12px rgba(0,144,255,0.4); }
+.step-label { font-size: 0.65rem; color: var(--text3); text-align: center; }
+
+/* ── SPINNER ── */
+.spinner { width: 20px; height: 20px; border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── EMPTY STATE ── */
+.empty { text-align: center; padding: 3rem; color: var(--text2); }
+.empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+.empty h3 { font-size: 1rem; margin-bottom: 0.5rem; color: var(--text); }
+
+/* ── LEAFLET CUSTOMIZATION ── */
+.leaflet-popup-content-wrapper { background: var(--bg2) !important; border: 1px solid var(--border) !important; color: var(--text) !important; border-radius: 12px !important; }
+.leaflet-popup-tip { background: var(--bg2) !important; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="#" onclick="showPage('home')">
+    <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M14 2L4 7V14C4 20 9 25.4 14 27C19 25.4 24 20 24 14V7L14 2Z" stroke="#00d4aa" stroke-width="2" fill="rgba(0,212,170,0.1)"/>
+      <path d="M10 14l2.5 2.5L18 10" stroke="#00d4aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    SmartWaste
+  </a>
+  <div class="nav-links" id="nav-links">
+    <button class="nav-btn" onclick="showPage('home')">Home</button>
+    <div id="auth-nav-logged-out" style="display:flex;gap:0.5rem">
+      <button class="nav-btn" onclick="openModal('login-modal')">Login</button>
+      <button class="nav-btn-primary" onclick="openModal('register-modal')">Sign Up</button>
+    </div>
+    <div id="auth-nav-logged-in" style="display:none;gap:0.5rem;align-items:center" class="nav-links">
+      <button class="nav-btn" onclick="showPage('new-request')">+ Request</button>
+      <button class="nav-btn" onclick="showPage('my-requests')">My Requests</button>
+      <button class="nav-btn" onclick="showPage('ewaste')">E-Waste Centers</button>
+      <div class="user-badge">
+        <div class="avatar" id="user-avatar">U</div>
+        <span id="user-name-nav"></span>
+      </div>
+      <button class="nav-btn" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ HOME PAGE ═══════════════════ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-badge">🌱 Mumbai & Pune Smart City Initiative</div>
+    <h1>Smarter Waste.<br>Cleaner Cities.</h1>
+    <p>Report waste pickups, track collection in real-time, and find verified e-waste recycling centers near you — all in one platform.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="handleHeroCTA()">Request Pickup →</button>
+      <button class="btn-outline" onclick="showPage('ewaste')">Find E-Waste Centers</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">2.4K+</div><div class="stat-label">Pickups Done</div></div>
+      <div class="stat"><div class="stat-num">98%</div><div class="stat-label">On-Time Rate</div></div>
+      <div class="stat"><div class="stat-num">47T</div><div class="stat-label">Waste Diverted</div></div>
+      <div class="stat"><div class="stat-num">12</div><div class="stat-label">Centers Nearby</div></div>
+    </div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📍</div>
+      <h3>Smart Location Detection</h3>
+      <p>Auto-detect your location or search by address to schedule a pickup in seconds.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🗺️</div>
+      <h3>Optimized Collection Routes</h3>
+      <p>Our algorithm clusters nearby requests and creates the most efficient collection routes.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">♻️</div>
+      <h3>E-Waste Guidance</h3>
+      <p>Find verified recycling centers near you with routes, timings, and accepted item types.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Real-Time Tracking</h3>
+      <p>Track your request status from submission to completion with live updates.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ NEW REQUEST PAGE ═══════════════════ -->
+<div id="page-new-request" class="page">
+  <div class="container">
+    <div class="page-header" style="padding:0 0 1.5rem">
+      <div class="page-title">🗑️ New Pickup Request</div>
+      <div class="page-subtitle">Fill in the details and we'll send a collection team to you</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+      <div>
+        <!-- Location -->
+        <div class="card">
+          <div class="card-title">📍 Pickup Location</div>
+          <div style="margin-bottom:1rem">
+            <button class="btn btn-green btn-full" id="detect-location-btn" onclick="detectLocation()">
+              <span id="detect-loc-spinner" style="display:none" class="spinner"></span>
+              📡 Detect My Location
+            </button>
+          </div>
+          <div class="location-box" id="location-display">
+            <span>🔍</span> <span>No location selected yet</span>
+          </div>
+          <div style="height:200px;margin-top:1rem;border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+            <div id="req-map" style="height:100%;width:100%"></div>
+          </div>
+          <div class="form-group" style="margin-top:1rem">
+            <label>Full Address *</label>
+            <input type="text" id="req-address" placeholder="Building no, Street, Area" required>
+          </div>
+          <div class="form-grid" style="margin-top:1rem">
+            <div class="form-group">
+              <label>Society / Colony</label>
+              <input type="text" id="req-society" placeholder="e.g. Sai Nagar">
+            </div>
+            <div class="form-group">
+              <label>Landmark</label>
+              <input type="text" id="req-landmark" placeholder="Near temple, park...">
+            </div>
+          </div>
+          <input type="hidden" id="req-lat">
+          <input type="hidden" id="req-lng">
+        </div>
+      </div>
+
+      <div>
+        <!-- Waste Details -->
+        <div class="card">
+          <div class="card-title">📦 Waste Details</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Waste Type *</label>
+              <select id="req-type">
+                <option value="general">🗑️ General Waste</option>
+                <option value="ewaste">💻 E-Waste</option>
+                <option value="recyclable">♻️ Recyclable</option>
+                <option value="hazardous">⚠️ Hazardous</option>
+                <option value="bulk">📦 Bulk / Furniture</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Est. Weight (kg)</label>
+              <input type="number" id="req-weight" placeholder="5" min="0.5">
+            </div>
+            <div class="form-group full">
+              <label>Description</label>
+              <textarea id="req-description" placeholder="Describe the waste (optional)..."></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Your Notes</label>
+              <input type="text" id="req-notes" placeholder="Gate code, best time to visit, etc.">
+            </div>
+          </div>
+        </div>
+
+        <!-- Photos -->
+        <div class="card">
+          <div class="card-title">📸 Upload Photos (optional)</div>
+          <div class="photo-upload-area" id="upload-area" onclick="document.getElementById('photo-input').click()">
+            <input type="file" id="photo-input" multiple accept="image/*" onchange="handlePhotos(event)" style="display:none">
+            <div style="font-size:2rem;margin-bottom:0.5rem">📷</div>
+            <div style="font-size:0.9rem;color:var(--text2)">Click to upload photos of waste<br><small>Max 5 photos, 5MB each</small></div>
+          </div>
+          <div class="photo-previews" id="photo-previews"></div>
+        </div>
+
+        <button class="btn btn-green btn-full" id="submit-request-btn" onclick="submitRequest()">
+          <span id="submit-spinner" style="display:none" class="spinner"></span>
+          Submit Pickup Request
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MY REQUESTS PAGE ═══════════════════ -->
+<div id="page-my-requests" class="page">
+  <div class="container">
+    <div class="page-header" style="padding:0 0 1.5rem">
+      <div class="page-title">📋 My Requests</div>
+      <div class="page-subtitle">Track all your waste pickup requests</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="filterRequests('all', this)">All</button>
+      <button class="tab" onclick="filterRequests('pending', this)">Pending</button>
+      <button class="tab" onclick="filterRequests('assigned', this)">Assigned</button>
+      <button class="tab" onclick="filterRequests('in_progress', this)">In Progress</button>
+      <button class="tab" onclick="filterRequests('completed', this)">Completed</button>
+    </div>
+    <div id="requests-list" class="request-list">
+      <div class="empty"><div class="spinner"></div><p style="margin-top:1rem">Loading requests...</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ E-WASTE PAGE ═══════════════════ -->
+<div id="page-ewaste" class="page">
+  <div class="container">
+    <div class="page-header" style="padding:0 0 1.5rem">
+      <div class="page-title">♻️ E-Waste Disposal Centers</div>
+      <div class="page-subtitle">Find verified recycling centers near you with routes and timings</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:1.5rem">
+      <div>
+        <div class="card">
+          <div class="card-title">Find Centers Near You</div>
+          <button class="btn btn-green btn-full" onclick="findEwasteCenters()" style="margin-bottom:1rem">
+            <span id="ewaste-spinner" style="display:none" class="spinner"></span>
+            📡 Use My Location
+          </button>
+          <div id="centers-list" style="display:flex;flex-direction:column;gap:0.75rem">
+            <div class="empty"><div class="empty-icon">♻️</div><p>Click the button above to find centers near you</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div id="ewaste-map" style="height:500px;border-radius:16px"></div>
+        </div>
+        <div id="route-info" class="card" style="display:none;margin-top:1rem">
+          <div class="card-title">🗺️ Route Information</div>
+          <div id="route-details"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ REQUEST DETAIL MODAL ═══════════════════ -->
+<div class="modal-overlay" id="request-detail-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title">Request Details</div>
+      <button class="modal-close" onclick="closeModal('request-detail-modal')">✕</button>
+    </div>
+    <div id="request-detail-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ AUTH MODALS ═══════════════════ -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Welcome Back</div>
+      <button class="modal-close" onclick="closeModal('login-modal')">✕</button>
+    </div>
+    <div class="form-grid single" style="gap:1rem">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()">
+      </div>
+      <button class="btn btn-green btn-full" onclick="login()">
+        <span id="login-spinner" style="display:none" class="spinner"></span>
+        Login
+      </button>
+      <p style="text-align:center;font-size:0.875rem;color:var(--text2)">
+        Don't have an account?
+        <a href="#" style="color:var(--accent)" onclick="closeModal('login-modal');openModal('register-modal')">Sign Up</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="register-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create Account</div>
+      <button class="modal-close" onclick="closeModal('register-modal')">✕</button>
+    </div>
+    <div class="form-grid" style="gap:1rem">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Rahul Sharma">
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="tel" id="reg-phone" placeholder="+91 9876543210">
+      </div>
+      <div class="form-group full">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group full">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Min 6 characters">
+      </div>
+      <div class="form-group">
+        <label>Society / Colony</label>
+        <input type="text" id="reg-society" placeholder="e.g. Sai Nagar">
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" id="reg-address" placeholder="Pune / Mumbai">
+      </div>
+      <div class="form-group full">
+        <button class="btn btn-green btn-full" onclick="register()">
+          <span id="reg-spinner" style="display:none" class="spinner"></span>
+          Create Account
+        </button>
+      </div>
+      <p style="text-align:center;font-size:0.875rem;color:var(--text2);grid-column:1/-1">
+        Already have an account?
+        <a href="#" style="color:var(--accent)" onclick="closeModal('register-modal');openModal('login-modal')">Login</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════
+const API = window.location.origin + '/api';
+let currentUser = null;
+let authToken = null;
+let reqMap = null;
+let reqMarker = null;
+let ewasteMap = null;
+let ewasteMarkers = [];
+let routeLine = null;
+let selectedPhotos = [];
+let allRequests = [];
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const token = localStorage.getItem('sw_token');
+  const user = localStorage.getItem('sw_user');
+  if (token && user) {
+    authToken = token;
+    currentUser = JSON.parse(user);
+    updateAuthUI();
+  }
+  initEwasteMap();
+});
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (page === 'my-requests') loadMyRequests();
+  if (page === 'new-request') initReqMap();
+  if (page === 'ewaste') setTimeout(() => ewasteMap && ewasteMap.invalidateSize(), 100);
+}
+
+function handleHeroCTA() {
+  if (!currentUser) { openModal('login-modal'); return; }
+  showPage('new-request');
+}
+
+// ═══════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════
+async function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) return showToast('Please fill all fields', 'error');
+
+  setLoading('login-spinner', true);
+  try {
+    const res = await fetch(`${API}/auth/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem('sw_token', authToken);
+    localStorage.setItem('sw_user', JSON.stringify(currentUser));
+    updateAuthUI();
+    closeModal('login-modal');
+    showToast(`Welcome back, ${currentUser.name}! 👋`, 'success');
+    showPage('my-requests');
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally { setLoading('login-spinner', false); }
+}
+
+async function register() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const phone = document.getElementById('reg-phone').value.trim();
+  const society = document.getElementById('reg-society').value.trim();
+  const address = document.getElementById('reg-address').value.trim();
+  if (!name || !email || !password) return showToast('Name, email & password are required', 'error');
+  if (password.length < 6) return showToast('Password must be at least 6 characters', 'error');
+
+  setLoading('reg-spinner', true);
+  try {
+    const res = await fetch(`${API}/auth/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password, phone, society, address })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem('sw_token', authToken);
+    localStorage.setItem('sw_user', JSON.stringify(currentUser));
+    updateAuthUI();
+    closeModal('register-modal');
+    showToast(`Account created! Welcome, ${currentUser.name}! 🎉`, 'success');
+    showPage('my-requests');
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally { setLoading('reg-spinner', false); }
+}
+
+function logout() {
+  authToken = null; currentUser = null;
+  localStorage.removeItem('sw_token'); localStorage.removeItem('sw_user');
+  updateAuthUI(); showPage('home');
+  showToast('Logged out successfully', 'info');
+}
+
+function updateAuthUI() {
+  const loggedOut = document.getElementById('auth-nav-logged-out');
+  const loggedIn = document.getElementById('auth-nav-logged-in');
+  if (currentUser) {
+    loggedOut.style.display = 'none';
+    loggedIn.style.display = 'flex';
+    document.getElementById('user-name-nav').textContent = currentUser.name.split(' ')[0];
+    document.getElementById('user-avatar').textContent = currentUser.name[0].toUpperCase();
+  } else {
+    loggedOut.style.display = 'flex';
+    loggedIn.style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// LOCATION
+// ═══════════════════════════════════════════════
+let reqLat = null, reqLng = null;
+
+function initReqMap() {
+  if (reqMap) { reqMap.invalidateSize(); return; }
+  reqMap = L.map('req-map', { zoomControl: true }).setView([18.62, 73.85], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', maxZoom: 18
+  }).addTo(reqMap);
+  reqMap.on('click', (e) => {
+    setReqLocation(e.latlng.lat, e.latlng.lng);
+    reverseGeocode(e.latlng.lat, e.latlng.lng);
+  });
+}
+
+function detectLocation() {
+  if (!navigator.geolocation) return showToast('Geolocation not supported', 'error');
+  setLoading('detect-loc-spinner', true);
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      setReqLocation(latitude, longitude);
+      await reverseGeocode(latitude, longitude);
+      setLoading('detect-loc-spinner', false);
+      showToast('Location detected! 📍', 'success');
+    },
+    (err) => {
+      setLoading('detect-loc-spinner', false);
+      showToast('Could not detect location. Please select on map.', 'error');
+    },
+    { timeout: 10000 }
+  );
+}
+
+function setReqLocation(lat, lng) {
+  reqLat = lat; reqLng = lng;
+  document.getElementById('req-lat').value = lat;
+  document.getElementById('req-lng').value = lng;
+  if (reqMap) {
+    reqMap.setView([lat, lng], 16);
+    if (reqMarker) reqMarker.remove();
+    reqMarker = L.marker([lat, lng], {
+      icon: L.divIcon({ className: '', html: '<div style="width:20px;height:20px;background:#00d4aa;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,212,170,0.5)"></div>', iconSize: [20, 20], iconAnchor: [10, 10] })
+    }).addTo(reqMap);
+  }
+}
+
+async function reverseGeocode(lat, lng) {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+    const data = await res.json();
+    const addr = data.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    document.getElementById('req-address').value = addr;
+    const box = document.getElementById('location-display');
+    box.classList.add('detected');
+    box.innerHTML = `<span>✅</span><span style="font-size:0.8rem">${addr}</span>`;
+  } catch (e) {
+    document.getElementById('req-address').value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PHOTOS
+// ═══════════════════════════════════════════════
+function handlePhotos(event) {
+  const files = Array.from(event.target.files);
+  if (selectedPhotos.length + files.length > 5) {
+    showToast('Max 5 photos allowed', 'error'); return;
+  }
+  selectedPhotos = [...selectedPhotos, ...files];
+  renderPhotoPreviews();
+}
+
+function renderPhotoPreviews() {
+  const container = document.getElementById('photo-previews');
+  container.innerHTML = '';
+  selectedPhotos.forEach((f, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'photo-preview-wrap';
+    const img = document.createElement('img');
+    img.className = 'photo-preview';
+    img.src = URL.createObjectURL(f);
+    const btn = document.createElement('button');
+    btn.className = 'photo-remove';
+    btn.innerHTML = '✕';
+    btn.onclick = () => { selectedPhotos.splice(i, 1); renderPhotoPreviews(); };
+    wrap.appendChild(img); wrap.appendChild(btn);
+    container.appendChild(wrap);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// SUBMIT REQUEST
+// ═══════════════════════════════════════════════
+async function submitRequest() {
+  if (!currentUser) { openModal('login-modal'); return; }
+  const address = document.getElementById('req-address').value.trim();
+  if (!reqLat || !reqLng) return showToast('Please select your location on the map or detect it', 'error');
+  if (!address) return showToast('Please enter an address', 'error');
+
+  const formData = new FormData();
+  formData.append('type', document.getElementById('req-type').value);
+  formData.append('description', document.getElementById('req-description').value);
+  formData.append('address', address);
+  formData.append('latitude', reqLat);
+  formData.append('longitude', reqLng);
+  formData.append('society', document.getElementById('req-society').value);
+  formData.append('landmark', document.getElementById('req-landmark').value);
+  formData.append('weight', document.getElementById('req-weight').value);
+  formData.append('userNotes', document.getElementById('req-notes').value);
+  selectedPhotos.forEach(f => formData.append('photos', f));
+
+  setLoading('submit-spinner', true);
+  document.getElementById('submit-request-btn').disabled = true;
+  try {
+    const res = await fetch(`${API}/requests`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authToken}` },
+      body: formData
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('Pickup request submitted! 🎉', 'success');
+    // Reset form
+    selectedPhotos = [];
+    document.getElementById('photo-previews').innerHTML = '';
+    document.getElementById('req-description').value = '';
+    document.getElementById('req-notes').value = '';
+    document.getElementById('req-weight').value = '';
+    document.getElementById('req-society').value = '';
+    document.getElementById('req-landmark').value = '';
+    reqLat = null; reqLng = null;
+    document.getElementById('location-display').innerHTML = '<span>🔍</span><span>No location selected yet</span>';
+    document.getElementById('location-display').classList.remove('detected');
+    if (reqMarker) { reqMarker.remove(); reqMarker = null; }
+    showPage('my-requests');
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    setLoading('submit-spinner', false);
+    document.getElementById('submit-request-btn').disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// MY REQUESTS
+// ═══════════════════════════════════════════════
+async function loadMyRequests() {
+  if (!currentUser) { document.getElementById('requests-list').innerHTML = '<div class="empty"><div class="empty-icon">🔒</div><h3>Please login</h3><p>You need to login to see your requests</p><button class="btn btn-green" onclick="openModal(\'login-modal\')">Login</button></div>'; return; }
+  document.getElementById('requests-list').innerHTML = '<div class="empty"><div class="spinner"></div><p style="margin-top:1rem">Loading...</p></div>';
+  try {
+    const res = await fetch(`${API}/requests/my`, { headers: { Authorization: `Bearer ${authToken}` } });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    allRequests = data.requests;
+    renderRequests(allRequests);
+  } catch (e) {
+    showToast(e.message, 'error');
+    document.getElementById('requests-list').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><h3>Error loading requests</h3><p>${e.message}</p></div>`;
+  }
+}
+
+function filterRequests(status, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const filtered = status === 'all' ? allRequests : allRequests.filter(r => r.status === status);
+  renderRequests(filtered);
+}
+
+const typeIcons = { general: '🗑️', ewaste: '💻', recyclable: '♻️', hazardous: '⚠️', bulk: '📦' };
+
+function renderRequests(requests) {
+  const container = document.getElementById('requests-list');
+  if (!requests.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><h3>No requests found</h3><p>Submit a new pickup request to get started</p><button class="btn btn-green" onclick="showPage(\'new-request\')">+ New Request</button></div>';
+    return;
+  }
+  container.innerHTML = requests.map(r => `
+    <div class="request-card" onclick="showRequestDetail('${r._id}')">
+      <div class="request-type-icon">${typeIcons[r.type] || '🗑️'}</div>
+      <div class="request-info">
+        <h4>${r.type.charAt(0).toUpperCase() + r.type.slice(1)} Waste Pickup</h4>
+        <p>📍 ${r.location.address.substring(0, 60)}${r.location.address.length > 60 ? '...' : ''}</p>
+        ${r.cluster ? `<p style="color:var(--accent2);font-size:0.75rem;margin-top:2px">📦 Clustered: ${r.cluster.name || 'Group assigned'}</p>` : ''}
+        ${r.assignedTo ? `<p style="font-size:0.75rem;color:var(--text3)">👷 ${r.assignedTo}</p>` : ''}
+      </div>
+      <div class="request-meta">
+        <span class="badge badge-${r.status.replace('_', '_')}">${r.status.replace('_', ' ')}</span>
+        <div class="request-date">${new Date(r.createdAt).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</div>
+        ${r.scheduledDate ? `<div style="font-size:0.7rem;color:var(--accent);margin-top:4px">📅 ${new Date(r.scheduledDate).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function showRequestDetail(id) {
+  const request = allRequests.find(r => r._id === id);
+  if (!request) return;
+
+  const steps = ['pending', 'assigned', 'in_progress', 'completed'];
+  const currentStep = steps.indexOf(request.status);
+
+  const content = document.getElementById('request-detail-content');
+  content.innerHTML = `
+    <div style="margin-bottom:1.5rem">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem">
+        <span style="font-size:2rem">${typeIcons[request.type]}</span>
+        <div>
+          <div style="font-weight:600">${request.type.charAt(0).toUpperCase() + request.type.slice(1)} Waste Pickup</div>
+          <div style="font-size:0.8rem;color:var(--text3);font-family:JetBrains Mono,monospace">#${request._id.slice(-8).toUpperCase()}</div>
+        </div>
+        <span class="badge badge-${request.status}" style="margin-left:auto">${request.status.replace('_',' ')}</span>
+      </div>
+      ${request.status !== 'cancelled' ? `
+      <div class="progress-track">
+        ${steps.map((s, i) => `
+          <div class="progress-step ${i < currentStep ? 'done' : i === currentStep ? 'current' : ''}">
+            <div class="step-dot">${i < currentStep ? '✓' : i+1}</div>
+            <div class="step-label">${s.replace('_',' ')}</div>
+          </div>
+        `).join('')}
+      </div>` : ''}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0.75rem;font-size:0.875rem">
+      <div style="display:flex;gap:8px"><span>📍</span><span style="color:var(--text2)">${request.location.address}</span></div>
+      ${request.location.society ? `<div style="display:flex;gap:8px"><span>🏘️</span><span style="color:var(--text2)">${request.location.society}</span></div>` : ''}
+      ${request.location.landmark ? `<div style="display:flex;gap:8px"><span>🏛️</span><span style="color:var(--text2)">Near ${request.location.landmark}</span></div>` : ''}
+      ${request.description ? `<div style="display:flex;gap:8px"><span>📝</span><span style="color:var(--text2)">${request.description}</span></div>` : ''}
+      ${request.weight ? `<div style="display:flex;gap:8px"><span>⚖️</span><span style="color:var(--text2)">${request.weight} kg (estimated)</span></div>` : ''}
+      ${request.assignedTo ? `<div style="display:flex;gap:8px"><span>👷</span><span style="color:var(--text2)">${request.assignedTo}</span></div>` : ''}
+      ${request.scheduledDate ? `<div style="display:flex;gap:8px"><span>📅</span><span style="color:var(--accent)">Scheduled: ${new Date(request.scheduledDate).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</span></div>` : ''}
+      ${request.adminNotes ? `<div style="background:rgba(0,144,255,0.1);border:1px solid rgba(0,144,255,0.2);border-radius:8px;padding:10px;margin-top:4px"><div style="color:var(--accent2);font-size:0.75rem;font-weight:600;margin-bottom:4px">ADMIN NOTE</div><div style="color:var(--text2)">${request.adminNotes}</div></div>` : ''}
+      ${request.cluster ? `<div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);border-radius:8px;padding:10px;margin-top:4px"><div style="color:var(--accent);font-size:0.75rem;font-weight:600;margin-bottom:4px">COLLECTION GROUP</div><div style="color:var(--text2)">Your request has been grouped with nearby requests for efficient pickup</div></div>` : ''}
+      <div style="color:var(--text3);font-size:0.75rem;margin-top:4px;font-family:JetBrains Mono,monospace">Submitted: ${new Date(request.createdAt).toLocaleString('en-IN')}</div>
+      ${request.completedAt ? `<div style="color:var(--success);font-size:0.75rem;font-family:JetBrains Mono,monospace">Completed: ${new Date(request.completedAt).toLocaleString('en-IN')}</div>` : ''}
+    </div>
+    ${request.photos && request.photos.length ? `
+    <div style="margin-top:1rem">
+      <div style="font-size:0.8rem;color:var(--text2);margin-bottom:8px">Photos</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${request.photos.map(p => `<img src="${p}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">`).join('')}
+      </div>
+    </div>` : ''}
+    ${request.status === 'pending' ? `
+    <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)">
+      <button class="btn btn-danger btn-sm" onclick="cancelRequest('${request._id}')">Cancel Request</button>
+    </div>` : ''}
+  `;
+  openModal('request-detail-modal');
+}
+
+async function cancelRequest(id) {
+  if (!confirm('Cancel this request?')) return;
+  try {
+    const res = await fetch(`${API}/requests/${id}`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${authToken}` }
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('Request cancelled', 'info');
+    closeModal('request-detail-modal');
+    loadMyRequests();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════
+// E-WASTE CENTERS
+// ═══════════════════════════════════════════════
+let userEwasteCoords = null;
+
+function initEwasteMap() {
+  if (ewasteMap) return;
+  ewasteMap = L.map('ewaste-map', { zoomControl: true }).setView([18.62, 73.85], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', maxZoom: 18
+  }).addTo(ewasteMap);
+}
+
+async function findEwasteCenters() {
+  setLoading('ewaste-spinner', true);
+  try {
+    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 10000 }));
+    const { latitude, longitude } = pos.coords;
+    userEwasteCoords = [latitude, longitude];
+
+    ewasteMap.setView([latitude, longitude], 13);
+    L.marker([latitude, longitude], {
+      icon: L.divIcon({ className: '', html: '<div style="width:16px;height:16px;background:#0090ff;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,144,255,0.5)"></div>', iconSize: [16,16], iconAnchor: [8,8] })
+    }).addTo(ewasteMap).bindPopup('<b style="color:#0090ff">You are here</b>');
+
+    const endpoint = authToken
+      ? `${API}/ewaste/nearby?lat=${latitude}&lng=${longitude}&radius=15000`
+      : `${API}/ewaste/all`;
+
+    const res = await fetch(endpoint, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+
+    renderEwasteCenters(data.centers, latitude, longitude);
+  } catch (e) {
+    if (e.code) showToast('Location access denied. Please enable location.', 'error');
+    else showToast(e.message || 'Error finding centers', 'error');
+  } finally { setLoading('ewaste-spinner', false); }
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function renderEwasteCenters(centers, userLat, userLng) {
+  ewasteMarkers.forEach(m => m.remove());
+  ewasteMarkers = [];
+
+  const container = document.getElementById('centers-list');
+  if (!centers.length) {
+    container.innerHTML = '<div class="empty"><p>No centers found nearby. Try a larger radius.</p></div>';
+    return;
+  }
+
+  const withDist = centers.map(c => ({
+    ...c,
+    dist: haversine(userLat, userLng, c.location.coordinates[1], c.location.coordinates[0])
+  })).sort((a, b) => a.dist - b.dist);
+
+  container.innerHTML = withDist.map((c, i) => `
+    <div class="center-card" onclick="showCenterRoute('${c._id}', ${c.location.coordinates[1]}, ${c.location.coordinates[0]})">
+      <div style="display:flex;align-items:start;gap:8px;margin-bottom:6px">
+        <div style="background:var(--accent);color:var(--bg);width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0">${i+1}</div>
+        <div>
+          <div class="center-name">${c.name}</div>
+          <div class="center-addr">${c.address}</div>
+        </div>
+      </div>
+      <div class="center-tags">
+        ${(c.acceptedTypes || []).map(t => `<span class="tag">${t}</span>`).join('')}
+      </div>
+      <div class="center-meta">
+        <span class="rating">⭐ ${c.rating || 4.0}</span>
+        <span class="distance">${c.dist.toFixed(1)} km</span>
+        <span>🕐 ${c.timings?.days || 'Mon-Sat'} ${c.timings?.open || '9'}-${c.timings?.close || '18'}</span>
+      </div>
+    </div>
+  `).join('');
+
+  withDist.forEach((c, i) => {
+    const marker = L.marker([c.location.coordinates[1], c.location.coordinates[0]], {
+      icon: L.divIcon({
+        className: '',
+        html: `<div style="width:28px;height:28px;background:#00d4aa;border:2px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;color:#050a0e;cursor:pointer">${i+1}</div>`,
+        iconSize: [28,28], iconAnchor: [14,14]
+      })
+    }).addTo(ewasteMap)
+      .bindPopup(`<b>${c.name}</b><br><small>${c.address}</small><br><span style="color:#00d4aa">${c.dist.toFixed(1)} km away</span>`);
+    ewasteMarkers.push(marker);
+  });
+}
+
+function showCenterRoute(id, centerLat, centerLng) {
+  if (!userEwasteCoords) return;
+  if (routeLine) routeLine.remove();
+
+  const [userLat, userLng] = userEwasteCoords;
+  const dist = haversine(userLat, userLng, centerLat, centerLng);
+  const time = Math.ceil((dist / 25) * 60); // 25 km/h avg
+  const cost = Math.ceil(dist * 8); // ₹8/km auto
+
+  routeLine = L.polyline([
+    [userLat, userLng],
+    [centerLat, centerLng]
+  ], { color: '#00d4aa', weight: 3, dashArray: '8 6', opacity: 0.8 }).addTo(ewasteMap);
+
+  ewasteMap.fitBounds([[userLat, userLng], [centerLat, centerLng]], { padding: [40, 40] });
+
+  const routeInfo = document.getElementById('route-info');
+  const routeDetails = document.getElementById('route-details');
+  routeInfo.style.display = 'block';
+  routeDetails.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;text-align:center">
+      <div style="background:var(--bg2);border-radius:10px;padding:1rem;border:1px solid var(--border)">
+        <div style="font-size:1.4rem;font-weight:700;color:var(--accent);font-family:JetBrains Mono,monospace">${dist.toFixed(1)} km</div>
+        <div style="font-size:0.75rem;color:var(--text2);margin-top:4px">Distance</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:10px;padding:1rem;border:1px solid var(--border)">
+        <div style="font-size:1.4rem;font-weight:700;color:var(--accent2);font-family:JetBrains Mono,monospace">${time} min</div>
+        <div style="font-size:0.75rem;color:var(--text2);margin-top:4px">Est. Travel Time</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:10px;padding:1rem;border:1px solid var(--border)">
+        <div style="font-size:1.4rem;font-weight:700;color:var(--accent3);font-family:JetBrains Mono,monospace">₹${cost}</div>
+        <div style="font-size:0.75rem;color:var(--text2);margin-top:4px">Est. Auto Fare</div>
+      </div>
+    </div>
+    <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+      <a href="https://www.google.com/maps/dir/${userEwasteCoords[0]},${userEwasteCoords[1]}/${centerLat},${centerLng}" target="_blank" class="btn btn-blue btn-full">
+        🗺️ Open in Google Maps
+      </a>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('open'); });
+});
+
+function showToast(msg, type = 'info') {
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(120%)'; toast.style.transition = 'all 0.3s'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+function setLoading(id, loading) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = loading ? 'inline-block' : 'none';
+}
+</script>
+</body>
+</html>
